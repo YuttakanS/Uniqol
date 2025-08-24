@@ -1,0 +1,460 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Uni QoL — Deadline + Class Reminder</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    :root{
+      --bg:#0b0f14; --panel:#0f1520; --muted:#9fb3c8; --fg:#e6eef7; --acc:#7dd3fc; --acc2:#a78bfa; --red:#f87171; --green:#34d399; --yellow:#facc15;
+      --card:#111827; --border:#1f2937; --chip:#172036;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{margin:0;font:15px/1.5 ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, "Noto Sans Thai", "Noto Sans", sans-serif;color:var(--fg);background:linear-gradient(180deg,#0b0f14,#0b0f14 30%,#0a1220);} 
+    a{color:var(--acc)}
+    .wrap{max-width:1050px;margin:24px auto;padding:0 16px}
+    header{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+    .logo{width:36px;height:36px;border-radius:12px;background:radial-gradient(120px 60px at 0 0, var(--acc),transparent 70%),radial-gradient(120px 60px at 100% 100%,var(--acc2),transparent 70%), var(--chip);box-shadow:0 0 0 1px #224, 0 8px 30px rgba(0,0,0,.4)}
+    h1{font-size:20px;margin:0}
+    .badge{font-size:12px;color:var(--muted);padding:2px 8px;border:1px solid var(--border);border-radius:999px;background:#0c1422}
+    .grid{display:grid;grid-template-columns:1fr;gap:14px}
+    @media(min-width:980px){.grid{grid-template-columns: 1.2fr .8fr}}
+    .card{background:linear-gradient(180deg,#0e1524,#0b1220);border:1px solid var(--border);border-radius:16px;padding:16px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+    .card h2{margin:0 0 8px 0;font-size:16px}
+    .row{display:flex;gap:10px;flex-wrap:wrap}
+    input,select,textarea{background:#0b1322;color:var(--fg);border:1px solid #1a2536;border-radius:10px;padding:10px 12px;outline:none;min-height:38px}
+    input:focus,select:focus,textarea:focus{border-color:#2a9bff;box-shadow:0 0 0 2px rgba(45,133,255,.25)}
+    label{font-size:12px;color:var(--muted)}
+    .field{display:flex;flex-direction:column;gap:6px;min-width:120px}
+    button{background:linear-gradient(180deg,#1e293b,#141b2a);border:1px solid #253349;color:#e6eef7;border-radius:12px;padding:10px 14px;cursor:pointer}
+    button:hover{filter:brightness(1.08)}
+    .btn-acc{background:linear-gradient(180deg,#1b2f40,#102131);border-color:#284b68}
+    .btn-danger{background:linear-gradient(180deg,#3b1f1f,#2a1515);border-color:#4b2727;color:#fecaca}
+    .btn-green{background:linear-gradient(180deg,#17352b,#0f241e);border-color:#1f5243;color:#d1fae5}
+    .section-title{display:flex;align-items:center;justify-content:space-between;margin-top:4px;margin-bottom:8px}
+    .list{display:flex;flex-direction:column;gap:8px}
+    .item{display:flex;gap:10px;align-items:center;background:linear-gradient(180deg,#0e1524,#0b1220);border:1px dashed #1c2740;border-radius:14px;padding:10px 12px}
+    .chip{font-size:12px;background:var(--chip);border:1px solid #1a2a40;border-radius:999px;padding:2px 8px;color:#b8d1ea}
+    .muted{color:var(--muted)}
+    .grow{flex:1}
+    .mono{font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, monospace}
+    .right{margin-left:auto}
+    .small{font-size:12px}
+    .ok{color:var(--green)}
+    .bad{color:var(--red)}
+    .warn{color:var(--yellow)}
+    .tabs{display:flex;gap:8px;margin:8px 0 12px}
+    .tab{padding:8px 12px;border-radius:10px;border:1px solid #1f2a3f;background:#0c1422;color:#bcd;cursor:pointer}
+    .tab.active{background:#162039;border-color:#2a3f64;color:#e6f0ff}
+    .kpi{display:flex;gap:8px;flex-wrap:wrap}
+    .kpi .box{background:#0c1422;border:1px solid #1f2b41;border-radius:12px;padding:10px 12px;min-width:140px}
+    .note{font-size:12px;color:#9fb3c8}
+    .divider{height:1px;background:#172036;margin:10px 0}
+    .toolbar{display:flex;gap:8px;flex-wrap:wrap}
+    .toggle{display:inline-flex;align-items:center;gap:8px}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="logo" aria-hidden="true"></div>
+      <div>
+        <h1>Uni QoL — Deadline + Class Reminder</h1>
+        <div class="small muted">ใช้เองคนเดียว เก็บข้อมูลในบราวเซอร์ของคุณ</div>
+      </div>
+      <span class="badge right" id="tzBadge"></span>
+    </header>
+
+    <div class="card">
+      <div class="section-title">
+        <div class="tabs">
+          <button class="tab active" id="tab-deadlines">เดดไลน์</button>
+          <button class="tab" id="tab-classes">ตารางเรียน</button>
+          <button class="tab" id="tab-settings">ตั้งค่า/แบ็คอัพ</button>
+        </div>
+        <div class="toolbar">
+          <button id="btnAskPerm" class="btn-acc">เปิดอนุญาตแจ้งเตือน</button>
+          <button id="btnTestNotify">ทดสอบแจ้งเตือน</button>
+        </div>
+      </div>
+
+      <div id="view-deadlines">
+        <div class="kpi" id="kpi"></div>
+        <div class="divider"></div>
+        <form id="form-deadline" class="row" autocomplete="off">
+          <div class="field" style="min-width:220px"><label>หัวข้อ</label><input required id="dl-title" placeholder="เช่น Lab report 1"/></div>
+          <div class="field"><label>วิชา</label><input id="dl-course" placeholder="PHY109"/></div>
+          <div class="field"><label>ครบกำหนด</label><input type="datetime-local" required id="dl-due"/></div>
+          <div class="field"><label>Priority</label>
+            <select id="dl-prio">
+              <option value="1">P1 สูง</option>
+              <option value="2" selected>P2 กลาง</option>
+              <option value="3">P3 ต่ำ</option>
+            </select>
+          </div>
+          <div class="field" style="flex:1;min-width:220px"><label>โน้ต</label><input id="dl-notes" placeholder="ตัวอย่าง: ใช้รูปแบบ Slide"/></div>
+          <div class="field" style="align-self:flex-end"><button class="btn-green" type="submit">เพิ่มเดดไลน์</button></div>
+        </form>
+        <div class="divider"></div>
+        <div class="list" id="dl-list"></div>
+      </div>
+
+      <div id="view-classes" style="display:none">
+        <form id="form-class" class="row" autocomplete="off">
+          <div class="field"><label>วิชา</label><input required id="cl-course" placeholder="CS101"/></div>
+          <div class="field"><label>สถานที่</label><input id="cl-location" placeholder="E-305"/></div>
+          <div class="field"><label>วัน</label>
+            <select id="cl-dow">
+              <option value="0">จันทร์</option><option value="1">อังคาร</option><option value="2">พุธ</option>
+              <option value="3">พฤหัสฯ</option><option value="4">ศุกร์</option><option value="5">เสาร์</option><option value="6">อาทิตย์</option>
+            </select>
+          </div>
+          <div class="field"><label>เริ่ม</label><input type="time" id="cl-start" required></div>
+          <div class="field"><label>จบ</label><input type="time" id="cl-end" required></div>
+          <div class="field"><label>เตือนล่วงหน้า (นาที)</label><input type="number" id="cl-rem" min="1" value="10"></div>
+          <div class="field" style="align-self:flex-end"><button class="btn-green" type="submit">เพิ่มคาบเรียน</button></div>
+        </form>
+        <div class="divider"></div>
+        <div class="list" id="cl-list"></div>
+      </div>
+
+      <div id="view-settings" style="display:none">
+        <div class="row">
+          <button id="btnExport">แบ็คอัพข้อมูล (JSON)</button>
+          <label class="toggle"><input type="file" id="fileImport" accept="application/json" style="display:none"><button id="btnImport">นำเข้าข้อมูล</button><span class="note">ไฟล์จะถูกรวมกับของเดิม</span></label>
+          <button id="btnSample" class="btn-acc">เติมข้อมูลตัวอย่าง</button>
+          <button id="btnReset" class="btn-danger">ล้างข้อมูลทั้งหมด</button>
+        </div>
+        <div class="divider"></div>
+        <div class="note">แจ้งเตือนจะทำงานเมื่อหน้านี้เปิดอยู่ แนะนำปักหมุดแท็บไว้ ถ้าอยากให้แจ้งเตือนแม้ปิดหน้า ใช้ปุ่มส่งออกเป็นไฟล์ .ics แล้วเพิ่มลงปฏิทินของคุณ</div>
+      </div>
+    </div>
+  </div>
+
+<script>
+(function(){
+  const STAGES = [
+    {key:'7d', ms:7*24*3600e3, label:'7 วัน'},
+    {key:'3d', ms:3*24*3600e3, label:'3 วัน'},
+    {key:'1d', ms:24*3600e3, label:'1 วัน'},
+    {key:'3h', ms:3*3600e3, label:'3 ชม.'},
+    {key:'30m', ms:30*60e3, label:'30 นาที'},
+  ];
+
+  const $ = sel => document.querySelector(sel);
+  const $$ = sel => Array.from(document.querySelectorAll(sel));
+  const tzName = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Local';
+  $('#tzBadge').textContent = tzName;
+
+  const store = {
+    load(){
+      try{
+        const raw = JSON.parse(localStorage.getItem('uniqol')||'{}');
+        this.deadlines = raw.deadlines || [];
+        this.classes = raw.classes || [];
+        this.notified = raw.notified || {};
+        this._nextId = raw._nextId || 1;
+      }catch{ this.deadlines=[]; this.classes=[]; this.notified={}; this._nextId=1; }
+    },
+    save(){ localStorage.setItem('uniqol', JSON.stringify({deadlines:this.deadlines, classes:this.classes, notified:this.notified, _nextId:this._nextId})); },
+    nextId(){ return this._nextId++; },
+    deadlines:[], classes:[], notified:{}, _nextId:1,
+  };
+  store.load();
+
+  // Tabs
+  const views = {deadlines:$('#view-deadlines'), classes:$('#view-classes'), settings:$('#view-settings')};
+  const tabs = {deadlines:$('#tab-deadlines'), classes:$('#tab-classes'), settings:$('#tab-settings')};
+  function switchTo(name){
+    Object.values(views).forEach(v=>v.style.display='none');
+    Object.values(tabs).forEach(t=>t.classList.remove('active'));
+    views[name].style.display='block';
+    tabs[name].classList.add('active');
+  }
+  tabs.deadlines.onclick=()=>switchTo('deadlines');
+  tabs.classes.onclick=()=>switchTo('classes');
+  tabs.settings.onclick=()=>switchTo('settings');
+
+  // Helpers
+  function fmtDate(dt){
+    return new Date(dt).toLocaleString(undefined,{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'});
+  }
+  function diffStr(ms){
+    const neg = ms<0; ms=Math.abs(ms);
+    const d=Math.floor(ms/86400000); ms-=d*86400000;
+    const h=Math.floor(ms/3600000); ms-=h*3600000;
+    const m=Math.floor(ms/60000);
+    const parts=[]; if(d) parts.push(d+" วัน"); if(h) parts.push(h+" ชม."); if(m||!parts.length) parts.push(m+" นาที");
+    return (neg?"เกินกำหนด ":"เหลือ ")+parts.join(" ");
+  }
+  function prioBadge(p){ return `<span class="chip" title="Priority">P${p}</span>` }
+
+  // Notifications
+  async function ensurePermission(){
+    try{
+      if(!('Notification' in window)) return false;
+      if(Notification.permission==='granted') return true;
+      if(Notification.permission==='denied') return false;
+      const res = await Notification.requestPermission();
+      return res==='granted';
+    }catch{ return false; }
+  }
+  function beep(){
+    try{ const a=new (window.AudioContext||window.webkitAudioContext)(); const o=a.createOscillator(); const g=a.createGain(); o.connect(g); g.connect(a.destination); o.frequency.value=880; g.gain.setValueAtTime(0.0001,a.currentTime); g.gain.exponentialRampToValueAtTime(0.2,a.currentTime+0.01); o.start(); setTimeout(()=>{g.gain.exponentialRampToValueAtTime(0.0001,a.currentTime+0.25); o.stop(); a.close();},300);}catch{}
+  }
+  function notify(title, body){
+    if('Notification' in window && Notification.permission==='granted'){
+      const n=new Notification(title,{body,icon:'data:image/svg+xml;utf8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"><rect width="256" height="256" rx="56" fill="%230c1422"/><path d="M48 160h160v32H48z" fill="%237dd3fc"/><path d="M64 64h128v64H64z" fill="%23a78bfa"/></svg>`)});
+      try{n.onclick=()=>window.focus();}catch{}
+    }
+    beep();
+  }
+
+  $('#btnAskPerm').onclick=async()=>{
+    const ok=await ensurePermission();
+    notify(ok?"พร้อมแจ้งเตือน":"เปิดไม่ได้","ถ้าไม่เด้ง ให้เช็คว่าเบราเซอร์บล็อกการแจ้งเตือนไว้หรือเปล่า");
+  };
+  $('#btnTestNotify').onclick=()=>notify('ทดสอบแจ้งเตือน','เสียงปี๊บก็ดัง งานจริงก็จะเด้งแบบนี้');
+
+  // Deadline UI
+  function renderKPIs(){
+    const now=Date.now();
+    const open=store.deadlines.filter(d=>!d.done);
+    const overdue=open.filter(d=>new Date(d.dueISO).getTime()<now).length;
+    const next=open.slice().sort((a,b)=>new Date(a.dueISO)-new Date(b.dueISO))[0];
+    $('#kpi').innerHTML = `
+      <div class="box">เดดไลน์ค้าง <b>${open.length}</b></div>
+      <div class="box">เลยกำหนด <b class="bad">${overdue}</b></div>
+      <div class="box">ชิ้นถัดไป <b>${next?fmtDate(next.dueISO):'-'}</b></div>
+    `;
+  }
+
+  function renderDeadlines(){
+    renderKPIs();
+    const list=$('#dl-list');
+    const items=store.deadlines.slice().sort((a,b)=>{
+      if(a.done!==b.done) return a.done?1:-1;
+      const da=new Date(a.dueISO).getTime(); const db=new Date(b.dueISO).getTime();
+      if(da!==db) return da-db; return a.priority-b.priority;
+    });
+    list.innerHTML='';
+    if(!items.length){ list.innerHTML = `<div class="note">ยังไม่มีอะไร ใส่เดดไลน์ด้านบนได้เลย</div>`; return; }
+    const now=Date.now();
+    for(const d of items){
+      const due=new Date(d.dueISO).getTime();
+      const left=due-now;
+      const state = d.done? '<span class="ok">✔ เสร็จแล้ว</span>': (left<0?'<span class="bad">เกินกำหนด</span>': (left<24*3600e3?'<span class="warn">ใกล้แล้ว</span>':''));
+      const el=document.createElement('div');
+      el.className='item';
+      el.innerHTML=`
+        ${prioBadge(d.priority)}
+        <div class="grow">
+          <div><b>${escapeHtml(d.title)}</b> <span class="muted">(${escapeHtml(d.course||'—')})</span></div>
+          <div class="small muted">ครบกำหนด ${fmtDate(d.dueISO)} • ${diffStr(left)}</div>
+        </div>
+        <div class="row">
+          <button data-act="ics">ส่งออก .ics</button>
+          <button data-act="done" class="btn-green">${d.done?'ยกเลิกเสร็จ':'ติ๊กเสร็จ'}</button>
+          <button data-act="del" class="btn-danger">ลบ</button>
+        </div>
+      `;
+      el.querySelector('[data-act="done"]').onclick=()=>{ d.done=!d.done; store.save(); renderDeadlines(); };
+      el.querySelector('[data-act="del"]').onclick=()=>{ if(confirm('ลบเดดไลน์นี้?')){ store.deadlines=store.deadlines.filter(x=>x.id!==d.id); store.save(); renderDeadlines(); } };
+      el.querySelector('[data-act="ics"]').onclick=()=> downloadICS(deadlineToICS(d));
+      list.appendChild(el);
+    }
+  }
+
+  $('#form-deadline').onsubmit=(e)=>{
+    e.preventDefault();
+    const title=$('#dl-title').value.trim(); if(!title) return;
+    const course=$('#dl-course').value.trim();
+    const due = $('#dl-due').value; // local datetime
+    const dueISO = new Date(due).toISOString();
+    const priority=+$('#dl-prio').value;
+    const notes=$('#dl-notes').value.trim();
+    store.deadlines.push({id:store.nextId(), title, course, dueISO, priority, notes, done:false});
+    store.save(); e.target.reset(); renderDeadlines();
+  };
+
+  // Classes UI
+  function renderClasses(){
+    const list=$('#cl-list');
+    list.innerHTML='';
+    if(!store.classes.length){ list.innerHTML='<div class="note">ยังไม่มีคาบเรียน เพิ่มด้านบนได้เลย</div>'; return; }
+    const days=['จันทร์','อังคาร','พุธ','พฤหัสฯ','ศุกร์','เสาร์','อาทิตย์'];
+    const items=store.classes.slice().sort((a,b)=> a.dow-b.dow || a.start.localeCompare(b.start));
+    for(const c of items){
+      const el=document.createElement('div');
+      el.className='item';
+      el.innerHTML=`
+        <span class="chip">${days[c.dow]}</span>
+        <div class="grow">
+          <div><b>${escapeHtml(c.course)}</b> <span class="muted">@ ${escapeHtml(c.location||'—')}</span></div>
+          <div class="small muted">${c.start}–${c.end} • เตือนล่วงหน้า ${c.rem} นาที</div>
+        </div>
+        <div class="row">
+          <button data-act="ics">ส่งออก .ics</button>
+          <button data-act="del" class="btn-danger">ลบ</button>
+        </div>
+      `;
+      el.querySelector('[data-act="del"]').onclick=()=>{ if(confirm('ลบคาบนี้?')){ store.classes=store.classes.filter(x=>x.id!==c.id); store.save(); renderClasses(); } };
+      el.querySelector('[data-act="ics"]').onclick=()=> downloadICS(classToICS(c));
+      list.appendChild(el);
+    }
+  }
+  $('#form-class').onsubmit=(e)=>{
+    e.preventDefault();
+    const course=$('#cl-course').value.trim(); if(!course) return;
+    const location=$('#cl-location').value.trim();
+    const dow=+$('#cl-dow').value;
+    const start=$('#cl-start').value; const end=$('#cl-end').value;
+    const rem=+$('#cl-rem').value||10;
+    store.classes.push({id:store.nextId(), course, location, dow, start, end, rem});
+    store.save(); e.target.reset(); renderClasses();
+  };
+
+  // Scheduler (polling every 30s)
+  function schedulerTick(){
+    const now = Date.now();
+
+    // Deadlines
+    for(const d of store.deadlines){
+      if(d.done) continue;
+      const due = new Date(d.dueISO).getTime();
+      for(const st of STAGES){
+        const target = due - st.ms;
+        if(Math.abs(now - target) <= 60e3){
+          const key = `dl-${d.id}-${st.key}-${new Date(due).toDateString()}`;
+          if(!store.notified[key]){
+            notify('Deadline ใกล้มา', `${d.title} (${d.course||'—'}) เหลือ ${st.label}  ครบกำหนด ${fmtDate(d.dueISO)}`);
+            store.notified[key]=true; store.save();
+          }
+        }
+      }
+      // Overdue
+      if(due < now){
+        const k=`dl-${d.id}-overdue`;
+        if(!store.notified[k]){ notify('เกินกำหนด', `${d.title} (${d.course||'—'}) เลยกำหนดแล้ว`); store.notified[k]=true; store.save(); }
+      }
+    }
+
+    // Classes: remind for the next occurrence only
+    for(const c of store.classes){
+      const next = nextOccurrence(c);
+      if(!next) continue;
+      const remindAt = next.getTime() - c.rem*60e3;
+      if(Math.abs(now - remindAt) <= 60e3){
+        const k = `cl-${c.id}-${next.toDateString()}-${c.start}`;
+        if(!store.notified[k]){
+          const dname = next.toLocaleDateString(undefined,{weekday:'short'})
+          notify('ถึงเวลาไปเรียน', `${c.course} @ ${c.location||'—'}  เริ่ม ${dname} ${c.start}  เหลือ ${c.rem} นาที`);
+          store.notified[k]=true; store.save();
+        }
+      }
+    }
+  }
+
+  function nextOccurrence(c){
+    const now=new Date();
+    // find the next date with desired dow within next 8 days
+    for(let i=0;i<8;i++){
+      const d=new Date(now.getFullYear(), now.getMonth(), now.getDate()+i);
+      if(d.getDay()===((c.dow+1)%7)){ // JS: 0=Sun -> shift
+        const [sh,sm]=c.start.split(':').map(Number);
+        const candidate=new Date(d.getFullYear(),d.getMonth(),d.getDate(),sh,sm,0,0);
+        if(candidate.getTime()>now.getTime()) return candidate;
+      }
+    }
+    return null;
+  }
+
+  // ICS helpers
+  function pad(n){ return n<10?'0'+n:''+n }
+  function toICSDate(dt){
+    const z=new Date(dt);
+    return z.getUTCFullYear()+pad(z.getUTCMonth()+1)+pad(z.getUTCDate())+'T'+pad(z.getUTCHours())+pad(z.getUTCMinutes())+pad(z.getUTCSeconds())+'Z';
+  }
+  function downloadICS(text){
+    const blob = new Blob([text],{type:'text/calendar'});
+    const url = URL.createObjectURL(blob);
+    const a=document.createElement('a'); a.href=url; a.download='event.ics'; a.click(); setTimeout(()=>URL.revokeObjectURL(url),2000);
+  }
+  function escICS(s){ return (s||'').replace(/[\\,;]/g,'\\$&').replace(/\n/g,'\\n') }
+  function deadlineToICS(d){
+    const dtstart = toICSDate(d.dueISO);
+    const end = new Date(new Date(d.dueISO).getTime()+30*60e3);
+    const dtend = toICSDate(end);
+    const uid = `dl-${d.id}@uniqol`;
+    return `BEGIN:VCALENDAR\nVERSION:2.0\nPRODID:-//UniQoL//TH\nBEGIN:VEVENT\nUID:${uid}\nDTSTAMP:${toICSDate(new Date())}\nDTSTART:${dtstart}\nDTEND:${dtend}\nSUMMARY:${escICS(d.title)}\nDESCRIPTION:${escICS((d.course||'')+(d.notes?" — "+d.notes:""))}\nEND:VEVENT\nEND:VCALENDAR`;
+  }
+  function classToICS(c){
+    const byday=['MO','TU','WE','TH','FR','SA','SU'][c.dow];
+    // next date for DTSTART
+    const next = (function(){
+      const now=new Date();
+      for(let i=0;i<7;i++){
+        const d=new Date(now.getFullYear(), now.getMonth(), now.getDate()+i);
+        if(d.getDay()===((c.dow+1)%7)){
+          const [h,m]=c.start.split(':').map(Number);
+          return new Date(d.getFullYear(),d.getMonth(),d.getDate(),h,m,0,0);
+        }
+      }
+      return new Date();
+    })();
+    const [eh,em]=c.end.split(':').map(Number);
+    const end = new Date(next.getFullYear(),next.getMonth(),next.getDate(),eh,em,0,0);
+    const durMs = end-next; const durMin = Math.round(durMs/60000);
+    const hours = Math.floor(durMin/60), minutes = durMin%60;
+    const dur = 'PT'+(hours?hours+'H':'')+(minutes?minutes+'M':'');
+    const uid = `cl-${c.id}@uniqol`;
+    return `BEGIN:VCALENDAR\nVERSION:2.0\nPRODID:-//UniQoL//TH\nBEGIN:VEVENT\nUID:${uid}\nDTSTAMP:${toICSDate(new Date())}\nDTSTART:${toICSDate(next)}\nDURATION:${dur}\nRRULE:FREQ=WEEKLY;BYDAY=${byday}\nSUMMARY:${escICS(c.course)}\nLOCATION:${escICS(c.location||'')}\nDESCRIPTION:เตือนล่วงหน้า ${c.rem} นาที\nEND:VEVENT\nEND:VCALENDAR`;
+  }
+
+  // Settings
+  $('#btnExport').onclick=()=>{
+    const blob=new Blob([JSON.stringify({deadlines:store.deadlines,classes:store.classes},null,2)],{type:'application/json'});
+    const url=URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download='uni_qol_backup.json'; a.click(); setTimeout(()=>URL.revokeObjectURL(url),2000);
+  };
+  $('#btnImport').onclick=()=> $('#fileImport').click();
+  $('#fileImport').onchange=(e)=>{
+    const f=e.target.files[0]; if(!f) return;
+    const reader=new FileReader(); reader.onload=()=>{
+      try{
+        const data=JSON.parse(reader.result);
+        if(Array.isArray(data.deadlines)) for(const d of data.deadlines){ d.id=store.nextId(); store.deadlines.push(d); }
+        if(Array.isArray(data.classes)) for(const c of data.classes){ c.id=store.nextId(); store.classes.push(c); }
+        store.save(); renderDeadlines(); renderClasses(); notify('นำเข้าข้อมูลแล้ว','เรียบร้อย');
+      }catch{ alert('ไฟล์ไม่ถูกต้อง'); }
+    }; reader.readAsText(f);
+  };
+  $('#btnSample').onclick=()=>{
+    const now = new Date();
+    const mk = (title,days,h,m,prio)=>({id:store.nextId(), title, course:'CS101', dueISO:new Date(now.getFullYear(),now.getMonth(),now.getDate()+days,h,m).toISOString(), priority:prio, notes:'', done:false});
+    store.deadlines.push(mk('Quiz 1',3,8,30,1));
+    store.deadlines.push(mk('Lab report',7,23,59,1));
+    store.deadlines.push(mk('Reading',1,22,0,3));
+    store.classes.push({id:store.nextId(), course:'PHY109', location:'B-201', dow:0, start:'08:00', end:'09:50', rem:15});
+    store.classes.push({id:store.nextId(), course:'CS101', location:'E-305', dow:2, start:'13:00', end:'15:00', rem:10});
+    store.save(); renderDeadlines(); renderClasses(); notify('เพิ่มตัวอย่างแล้ว','ลองเล่นได้เลย');
+  };
+  $('#btnReset').onclick=()=>{
+    if(confirm('ล้างข้อมูลทั้งหมด?')){ localStorage.removeItem('uniqol'); store.load(); renderDeadlines(); renderClasses(); }
+  };
+
+  // Escape HTML for safety
+  function escapeHtml(s){ return (s||'').replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c])); }
+
+  // Init
+  renderDeadlines(); renderClasses();
+  setInterval(schedulerTick, 30*1000);
+  schedulerTick();
+
+  // Prefill datetime with now+1h
+  const t=new Date(Date.now()+3600e3); t.setSeconds(0,0); $('#dl-due').value = t.toISOString().slice(0,16);
+})();
+</script>
+</body>
+</html>
